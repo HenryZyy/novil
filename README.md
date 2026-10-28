@@ -1,4 +1,4 @@
-# novil
+# novil - in development
 
 A self-hosted server for reading comics and books. The Go backend in
 `apps/backend` serves a JSON API used by the web frontend and, later, mobile
