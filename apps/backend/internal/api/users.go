@@ -3,6 +3,8 @@ package api
 import (
 	"errors"
 	"net/http"
+	"slices"
+	"strconv"
 	"strings"
 
 	"novil/backend/internal/auth"
@@ -12,6 +14,74 @@ import (
 func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) {
 	users, err := s.store.ListUsers()
 	respond(w, users, err)
+}
+
+// pathUser also accepts the numeric ID, for older clients.
+func (s *Server) pathUser(w http.ResponseWriter, r *http.Request) (store.User, bool) {
+	ref := r.PathValue("id")
+	var user store.User
+	var err error
+	if id, numErr := strconv.ParseInt(ref, 10, 64); numErr == nil {
+		user, err = s.store.GetUser(id)
+	} else {
+		user, err = s.store.GetUserByUUID(ref)
+	}
+	if err != nil {
+		respond(w, nil, err)
+		return user, false
+	}
+	return user, true
+}
+
+func (s *Server) getUser(w http.ResponseWriter, r *http.Request) {
+	if user, ok := s.pathUser(w, r); ok {
+		writeJSON(w, http.StatusOK, user)
+	}
+}
+
+func (s *Server) setUserLibraries(w http.ResponseWriter, r *http.Request) {
+	before, ok := s.pathUser(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		All        *bool   `json:"all"`
+		LibraryIDs []int64 `json:"libraryIds"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil || req.All == nil {
+		writeError(w, http.StatusBadRequest, `send {"all": true} or {"all": false, "libraryIds": [...]}`)
+		return
+	}
+	user, err := s.store.SetLibraryAccess(before.ID, *req.All, req.LibraryIDs)
+	if errors.Is(err, store.ErrUnknownLibrary) {
+		writeError(w, http.StatusBadRequest, "one of the libraries doesn't exist")
+		return
+	}
+	if err != nil {
+		respond(w, nil, err)
+		return
+	}
+	if user.AllLibraries != before.AllLibraries || !slices.Equal(user.LibraryIDs, before.LibraryIDs) {
+		s.audit(r, "user_updated", actor(r), "", "@"+user.Username+" "+s.accessText(user))
+	}
+	writeJSON(w, http.StatusOK, user)
+}
+
+func (s *Server) accessText(u store.User) string {
+	if u.AllLibraries {
+		return "can read all libraries"
+	}
+	libs, _ := s.store.ListLibraries()
+	var names []string
+	for _, l := range libs {
+		if slices.Contains(u.LibraryIDs, l.ID) {
+			names = append(names, l.Name)
+		}
+	}
+	if len(names) == 0 {
+		return "can read no libraries"
+	}
+	return "can read " + strings.Join(names, ", ")
 }
 
 // createUser adds an account with a starting password, which the new user
@@ -63,7 +133,7 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request) {
 // resetPassword sets a new starting password, for users who forgot theirs.
 // It logs them out and they must change it again after logging in.
 func (s *Server) resetPassword(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
+	target, ok := s.pathUser(w, r)
 	if !ok {
 		return
 	}
@@ -83,7 +153,7 @@ func (s *Server) resetPassword(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	user, err := s.store.SetPassword(id, hash, true)
+	user, err := s.store.SetPassword(target.ID, hash, true)
 	if err == nil {
 		s.audit(r, "password_reset", actor(r), "", "@"+user.Username)
 	}
@@ -93,7 +163,7 @@ func (s *Server) resetPassword(w http.ResponseWriter, r *http.Request) {
 // updateUser renames a user or changes their role, e.g. {"role": "admin"}.
 // Fields left out stay as they are.
 func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
+	before, ok := s.pathUser(w, r)
 	if !ok {
 		return
 	}
@@ -123,13 +193,12 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
 		}
 		// Like deleting yourself: this keeps admins from locking themselves
 		// out, and since the caller stays an admin, there's always one left.
-		if id == currentUser(r).ID {
+		if before.ID == currentUser(r).ID {
 			writeError(w, http.StatusBadRequest, "you can't change your own role")
 			return
 		}
 	}
-	before, _ := s.store.GetUser(id)
-	user, err := s.store.UpdateUser(id, req.Username, req.Role)
+	user, err := s.store.UpdateUser(before.ID, req.Username, req.Role)
 	if errors.Is(err, store.ErrUsernameTaken) {
 		writeError(w, http.StatusConflict, "username is already taken")
 		return
@@ -150,17 +219,16 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
+	deleted, ok := s.pathUser(w, r)
 	if !ok {
 		return
 	}
 	// This also ensures there's always an admin left: the caller is one.
-	if id == currentUser(r).ID {
+	if deleted.ID == currentUser(r).ID {
 		writeError(w, http.StatusBadRequest, "you can't delete your own account")
 		return
 	}
-	deleted, _ := s.store.GetUser(id)
-	if err := s.store.DeleteUser(id); err != nil {
+	if err := s.store.DeleteUser(deleted.ID); err != nil {
 		respond(w, nil, err)
 		return
 	}

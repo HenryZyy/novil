@@ -108,7 +108,17 @@ func (s *Store) CreateLibrary(name, path string) (Library, error) {
 const librarySelect = `SELECT id, name, path, allow_uploads FROM libraries`
 
 func (s *Store) ListLibraries() ([]Library, error) {
-	rows, err := s.db.Query(librarySelect + ` ORDER BY name`)
+	return s.listLibraries(librarySelect + ` ORDER BY name`)
+}
+
+func (s *Store) ListLibrariesFor(userID int64) ([]Library, error) {
+	return s.listLibraries(librarySelect+` WHERE EXISTS (SELECT 1 FROM users u WHERE u.id = ?1 AND (u.role = 'admin'
+		OR u.all_libraries OR EXISTS (SELECT 1 FROM user_libraries ul WHERE ul.user_id = ?1 AND ul.library_id = libraries.id)))
+		ORDER BY name`, userID)
+}
+
+func (s *Store) listLibraries(query string, args ...any) ([]Library, error) {
+	rows, err := s.db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -142,10 +152,12 @@ func (s *Store) SetAllowUploads(id int64, allow bool) (Library, error) {
 }
 
 // visibleTo is true for the books (named by alias) that user ?1 may see:
-// all of them for admins, the ones not hidden for everyone else. Each
-// request rereads the role, so a role change applies right away.
+// all of them for admins, the ones not hidden and in their libraries for
+// everyone else. Each request rereads the user, so changes apply right away.
 func visibleTo(alias string) string {
-	return `(NOT ` + alias + `.hidden OR EXISTS (SELECT 1 FROM users WHERE id = ?1 AND role = 'admin'))`
+	return `(EXISTS (SELECT 1 FROM users WHERE id = ?1 AND role = 'admin') OR (NOT ` + alias + `.hidden AND EXISTS (
+		SELECT 1 FROM users vu JOIN series vs ON vs.id = ` + alias + `.series_id WHERE vu.id = ?1 AND (vu.all_libraries
+			OR EXISTS (SELECT 1 FROM user_libraries vl WHERE vl.user_id = ?1 AND vl.library_id = vs.library_id)))))`
 }
 
 // Series without a visible book don't exist for the user; see the HAVING

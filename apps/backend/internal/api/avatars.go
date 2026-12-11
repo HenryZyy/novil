@@ -37,30 +37,25 @@ func (s *Server) deleteMyAvatar(w http.ResponseWriter, r *http.Request) {
 
 // deleteUserAvatar lets admins remove someone's unsuitable picture.
 func (s *Server) deleteUserAvatar(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
+	target, ok := s.pathUser(w, r)
 	if !ok {
 		return
 	}
-	user, err := s.store.DeleteAvatar(id)
+	user, err := s.store.DeleteAvatar(target.ID)
 	respond(w, user, err)
 }
 
 // getAvatar sends a user's profile picture as a JPEG, or 404 without one.
 func (s *Server) getAvatar(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
+	user, ok := s.pathUser(w, r)
 	if !ok {
-		return
-	}
-	user, err := s.store.GetUser(id)
-	if err != nil {
-		respond(w, nil, err)
 		return
 	}
 	if !user.HasAvatar {
 		writeError(w, http.StatusNotFound, "this user has no profile picture")
 		return
 	}
-	data, err := s.store.Avatar(id)
+	data, err := s.store.Avatar(user.ID)
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "this user has no profile picture")
 		return

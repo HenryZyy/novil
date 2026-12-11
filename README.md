@@ -89,13 +89,15 @@ a `code` to check instead of the message:
 | `PUT /api/me/password` | logged in¹ | Change your own password |
 | `PUT /api/me/avatar` | user | Upload your profile picture, see below |
 | `DELETE /api/me/avatar` | user | Remove your profile picture |
-| `GET /api/users/{id}/avatar` | user | A user's profile picture as a JPEG, `404` without one |
-| `DELETE /api/users/{id}/avatar` | admin | Remove someone's profile picture |
+| `GET /api/users/{uuid}/avatar` | user | A user's profile picture as a JPEG, `404` without one |
+| `DELETE /api/users/{uuid}/avatar` | admin | Remove someone's profile picture |
 | `GET /api/users` | admin | List users |
 | `POST /api/users` | admin | `{"username", "password", "role"}` creates a user (`role`: `user` (default) or `admin`). They must change the password after logging in |
-| `PATCH /api/users/{id}` | admin | `{"username"}` renames a user, `{"role": "admin"}` or `"user"` changes their role (not your own). Either or both; applies on the user's next request |
-| `PUT /api/users/{id}/password` | admin | `{"password"}` resets a password and logs the user out |
-| `DELETE /api/users/{id}` | admin | Delete a user and their progress (not yourself) |
+| `GET /api/users/{uuid}` | admin | One user |
+| `PATCH /api/users/{uuid}` | admin | `{"username"}` renames a user, `{"role": "admin"}` or `"user"` changes their role (not your own). Either or both; applies on the user's next request |
+| `PUT /api/users/{uuid}/libraries` | admin | `{"all": true}` lets the user read every library, also ones added later (the default); `{"all": false, "libraryIds": [1, 2]}` only those. Applies on their next request |
+| `PUT /api/users/{uuid}/password` | admin | `{"password"}` resets a password and logs the user out |
+| `DELETE /api/users/{uuid}` | admin | Delete a user and their progress (not yourself) |
 | `GET /api/libraries` | user | List libraries |
 | `POST /api/libraries` | admin | `{"name", "path"}` adds a folder on the server |
 | `POST /api/libraries/{id}/scan` | admin | Rescan a library's files |
@@ -140,9 +142,15 @@ a `code` to check instead of the message:
 
 ¹ Also works while the user still has to change their password.
 
+Users carry a random `uuid`, which the `/api/users/{uuid}` paths take (the
+numeric `id` still works there for older clients), plus `allLibraries` and
+`libraryIds`: what they may read. Books in other libraries don't exist for
+them: they're left out of every list and answer `404`. Admins always see
+every library.
+
 "user" means any logged-in user who has set their own password; admins can
-do everything users can. Only admins add books; every user sees and reads
-all of them. Progress is per user.
+do everything users can. Only admins add books; users read the libraries an
+admin lets them (all, by default). Progress is per user.
 
 ### Book metadata
 
