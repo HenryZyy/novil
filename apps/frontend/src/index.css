@@ -1197,18 +1197,18 @@ button:disabled {
   white-space: nowrap;
 }
 
-.log-event.login {
+.log-event.event-login {
   background: color-mix(in srgb, #2e9d57 16%, transparent);
   color: color-mix(in srgb, #2e9d57 80%, var(--fg));
 }
 
-.log-event.login_failed {
+.log-event.event-login_failed {
   background: color-mix(in srgb, var(--error) 14%, transparent);
   color: var(--error);
 }
 
-.log-event.user_deleted,
-.log-event.password_reset {
+.log-event.event-user_deleted,
+.log-event.event-password_reset {
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -2802,6 +2802,125 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
+}
+
+a.user-cell {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+a.user-cell:hover {
+  color: var(--accent);
+}
+
+/* One user's page */
+
+.back-link {
+  margin: 0 0 1rem;
+}
+
+.back-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.back-link a:hover {
+  color: var(--accent);
+}
+
+.user-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.user-head h1 {
+  margin: 0;
+}
+
+.user-head .muted {
+  margin: 0.15rem 0 0;
+}
+
+.user-section {
+  max-width: 560px;
+  margin-bottom: 2rem;
+}
+
+.user-section h2 {
+  font-size: 1.15rem;
+}
+
+.user-fields {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.user-fields > div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0.9rem;
+}
+
+.user-fields > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.user-fields dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.user-fields dd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.access-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.access-form label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.access-list {
+  margin: 0;
+  padding: 0 0 0 1.6rem;
+  list-style: none;
+}
+
+.access-list li + li {
+  margin-top: 0.35rem;
+}
+
+.access-form .actions {
+  align-items: center;
+  margin: 0.5rem 0 0;
+}
+
+.prompt-dialog {
+  width: min(440px, calc(100vw - 2rem));
+}
+
+.prompt-dialog small.muted {
+  margin: 0;
 }
 
 td select {

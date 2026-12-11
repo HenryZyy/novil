@@ -8,6 +8,7 @@ import { Overview } from './pages/admin/Overview'
 import { BooksAdmin } from './pages/admin/BooksAdmin'
 import { LogsAdmin } from './pages/admin/LogsAdmin'
 import { RequestsAdmin } from './pages/admin/RequestsAdmin'
+import { UserAdmin } from './pages/admin/UserAdmin'
 import { UsersAdmin } from './pages/admin/UsersAdmin'
 import { HomePage } from './pages/HomePage'
 import { LibraryPage } from './pages/LibraryPage'
@@ -46,6 +47,7 @@ export const router = createBrowserRouter([
                   { path: 'books', element: <BooksAdmin /> },
                   { path: 'requests', element: <RequestsAdmin /> },
                   { path: 'users', element: <UsersAdmin /> },
+                  { path: 'users/:uuid', element: <UserAdmin /> },
                   { path: 'logs', element: <LogsAdmin /> },
                 ],
               },

@@ -1,18 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import type { User } from '../../api/client'
-import {
-  useCreateUser,
-  useCurrentUser,
-  useDeleteUser,
-  useDeleteUserAvatar,
-  useResetPassword,
-  useUpdateUser,
-  useUsers,
-} from '../../api/queries'
+import { Link } from 'react-router'
+import type { Library, User } from '../../api/client'
+import { useCreateUser, useLibraries, useUsers } from '../../api/queries'
 import { Avatar } from '../../components/Avatar'
 
 export function UsersAdmin() {
   const users = useUsers()
+  const libraries = useLibraries()
 
   return (
     <>
@@ -28,14 +22,14 @@ export function UsersAdmin() {
               <tr>
                 <th>Username</th>
                 <th>Role</th>
-                <th>Created</th>
+                <th>Libraries</th>
                 <th>Password</th>
-                <th />
+                <th>Created</th>
               </tr>
             </thead>
             <tbody>
               {users.data.map((u) => (
-                <UserRow key={u.id} user={u} />
+                <UserRow key={u.id} user={u} libraries={libraries.data} />
               ))}
             </tbody>
           </table>
@@ -46,80 +40,28 @@ export function UsersAdmin() {
   )
 }
 
-function UserRow({ user }: { user: User }) {
-  const me = useCurrentUser()
-  const remove = useDeleteUser()
-  const reset = useResetPassword()
-  const update = useUpdateUser()
-  const removeAvatar = useDeleteUserAvatar()
-  const self = user.id === me.id
-
-  const rename = () => {
-    const username = prompt(`New username for ${user.username} (3 to 32 letters, digits, ".", "_" or "-"):`, user.username)
-    if (username && username !== user.username) update.mutate({ id: user.id, username })
-  }
-
-  const resetPassword = () => {
-    const password = prompt(
-      `New starting password for ${user.username} (at least 8 characters). They'll have to change it after logging in.`,
-    )
-    if (password) reset.mutate({ id: user.id, password })
-  }
-
+function UserRow({ user, libraries }: { user: User; libraries: Library[] | undefined }) {
   return (
     <tr>
       <td>
-        <span className="user-cell">
+        <Link to={`/admin/users/${user.uuid}`} className="user-cell">
           <Avatar user={user} size={28} />
           {user.username}
-        </span>
+        </Link>
       </td>
-      <td>
-        {/* Admins can't change their own role, so there's always one left. */}
-        <select
-          value={user.role}
-          disabled={self || update.isPending}
-          onChange={(e) => update.mutate({ id: user.id, role: e.target.value as User['role'] })}
-          aria-label={`Role of ${user.username}`}
-          title={self ? "You can't change your own role" : undefined}
-        >
-          <option value="user">User</option>
-          <option value="admin">Admin</option>
-        </select>
-      </td>
-      <td>{new Date(user.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</td>
+      <td>{user.role === 'admin' ? 'Admin' : 'User'}</td>
+      <td>{accessSummary(user, libraries)}</td>
       <td>{user.mustChangePassword ? 'Starting password' : 'Set'}</td>
-      <td className="actions">
-        <button onClick={rename} disabled={update.isPending}>
-          Rename
-        </button>
-        <button onClick={resetPassword} disabled={reset.isPending}>
-          Reset password
-        </button>
-        {user.hasAvatar && (
-          <button
-            onClick={() => confirm(`Remove ${user.username}'s profile picture?`) && removeAvatar.mutate(user.id)}
-            disabled={removeAvatar.isPending}
-          >
-            Remove picture
-          </button>
-        )}
-        {user.id !== me.id && (
-          <button
-            onClick={() => confirm(`Delete ${user.username}? Their reading progress is deleted too.`) && remove.mutate(user.id)}
-            disabled={remove.isPending}
-          >
-            Delete
-          </button>
-        )}
-        {reset.isSuccess && <span className="muted">Password reset.</span>}
-        {reset.isError && <span className="error">{reset.error.message}</span>}
-        {remove.isError && <span className="error">{remove.error.message}</span>}
-        {update.isError && <span className="error">{update.error.message}</span>}
-        {removeAvatar.isError && <span className="error">{removeAvatar.error.message}</span>}
-      </td>
+      <td>{new Date(user.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</td>
     </tr>
   )
+}
+
+function accessSummary(user: User, libraries: Library[] | undefined) {
+  if (user.role === 'admin' || user.allLibraries) return 'All'
+  if (user.libraryIds.length === 0) return 'None'
+  const names = libraries?.filter((l) => user.libraryIds.includes(l.id)).map((l) => l.name)
+  return names?.join(', ') ?? `${user.libraryIds.length}`
 }
 
 function AddUserForm() {

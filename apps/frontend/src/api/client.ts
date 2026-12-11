@@ -39,6 +39,7 @@ export type SeriesQuery = {
 
 export type User = {
   id: number
+  uuid: string
   username: string
   role: 'admin' | 'user'
   // New accounts and admin resets must pick their own password first.
@@ -47,6 +48,9 @@ export type User = {
   hasAvatar: boolean
   // When the picture changed; part of its URL so a new one isn't cached away.
   avatarUpdatedAt?: string
+  // Without allLibraries, only libraryIds. Admins see everything.
+  allLibraries: boolean
+  libraryIds: number[]
 }
 
 export type Stats = {
@@ -155,6 +159,8 @@ export type LogEvent =
   | 'user_deleted'
   | 'password_reset'
   | 'book_uploaded'
+  | 'book_deleted'
+  | 'series_deleted'
   | 'library_scanned'
   | 'request_updated'
 
@@ -236,13 +242,18 @@ export const api = {
   users: () => request<User[]>('/api/users'),
   createUser: (user: { username: string; password: string; role: User['role'] }) =>
     request<User>('/api/users', json('POST', user)),
-  resetPassword: (id: number, password: string) => request<User>(`/api/users/${id}/password`, json('PUT', { password })),
-  deleteUser: (id: number) => request<void>(`/api/users/${id}`, { method: 'DELETE' }),
-  updateUser: (id: number, changes: { username?: string; role?: User['role'] }) =>
-    request<User>(`/api/users/${id}`, json('PATCH', changes)),
+  user: (uuid: string) => request<User>(`/api/users/${encodeURIComponent(uuid)}`),
+  resetPassword: (uuid: string, password: string) =>
+    request<User>(`/api/users/${encodeURIComponent(uuid)}/password`, json('PUT', { password })),
+  deleteUser: (uuid: string) => request<void>(`/api/users/${encodeURIComponent(uuid)}`, { method: 'DELETE' }),
+  updateUser: (uuid: string, changes: { username?: string; role?: User['role'] }) =>
+    request<User>(`/api/users/${encodeURIComponent(uuid)}`, json('PATCH', changes)),
+  setUserLibraries: (uuid: string, all: boolean, libraryIds: number[]) =>
+    request<User>(`/api/users/${encodeURIComponent(uuid)}/libraries`, json('PUT', { all, libraryIds })),
   setMyAvatar: (image: Blob) => request<User>('/api/me/avatar', { method: 'PUT', body: image }),
   deleteMyAvatar: () => request<User>('/api/me/avatar', { method: 'DELETE' }),
-  deleteUserAvatar: (id: number) => request<User>(`/api/users/${id}/avatar`, { method: 'DELETE' }),
+  deleteUserAvatar: (uuid: string) =>
+    request<User>(`/api/users/${encodeURIComponent(uuid)}/avatar`, { method: 'DELETE' }),
   stats: () => request<Stats>('/api/stats'),
 
   libraries: () => request<Library[]>('/api/libraries'),

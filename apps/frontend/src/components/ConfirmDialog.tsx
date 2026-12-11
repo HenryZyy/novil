@@ -6,12 +6,14 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  busyLabel = 'Deleting…',
   onConfirm,
   onClose,
 }: {
   title: string
   children: ReactNode
   confirmLabel: string
+  busyLabel?: string
   onConfirm: () => Promise<unknown>
   onClose: () => void
 }) {
@@ -46,7 +48,7 @@ export function ConfirmDialog({
           Cancel
         </button>
         <button className="danger-button" onClick={confirm} disabled={busy}>
-          {busy ? 'Deleting…' : confirmLabel}
+          {busy ? busyLabel : confirmLabel}
         </button>
       </p>
     </dialog>

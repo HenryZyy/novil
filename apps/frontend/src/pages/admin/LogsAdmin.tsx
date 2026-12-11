@@ -17,6 +17,8 @@ const labels: Record<LogEvent, string> = {
   user_deleted: 'Deleted user',
   password_reset: 'Reset password',
   book_uploaded: 'Uploaded book',
+  book_deleted: 'Deleted book',
+  series_deleted: 'Deleted series',
   library_scanned: 'Scanned library',
   request_updated: 'Answered request',
 }
@@ -27,7 +29,7 @@ const filters: Choice<string>[] = [
   { value: 'login,logout', label: 'Logins and logouts' },
   { value: 'login_failed', label: 'Failed logins' },
   { value: 'password_changed,user_created,user_updated,user_deleted,password_reset', label: 'Accounts' },
-  { value: 'book_uploaded,library_scanned,request_updated', label: 'Library' },
+  { value: 'book_uploaded,book_deleted,series_deleted,library_scanned,request_updated', label: 'Library' },
 ]
 
 // What happened, newest first: logins, account changes and admin actions,
@@ -118,7 +120,7 @@ function LogRow({ entry: e }: { entry: LogEntry }) {
         </span>
       </td>
       <td>
-        <span className={`log-event ${e.event}`}>{labels[e.event] ?? e.event}</span>
+        <span className={`log-event event-${e.event}`}>{labels[e.event] ?? e.event}</span>
         {e.detail && <span className="log-detail">{e.detail}</span>}
       </td>
       <td>{e.username ? <span className={e.userId === null ? 'muted' : undefined}>@{e.username}</span> : <span className="muted">—</span>}</td>

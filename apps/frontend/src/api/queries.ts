@@ -59,6 +59,8 @@ export const useBook = (id: number) => useQuery({ queryKey: ['book', id], queryF
 
 export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: api.users })
 
+export const useUser = (uuid: string) => useQuery({ queryKey: ['users', uuid], queryFn: () => api.user(uuid) })
+
 export const useStats = () => useQuery({ queryKey: ['stats'], queryFn: api.stats })
 
 // Mutations refresh everything they could affect; the data is small enough.
@@ -172,8 +174,13 @@ export const useLogs = (query: { event?: string; search?: string }) =>
 export const useCreateUser = () => useInvalidatingMutation(api.createUser)
 
 export const useUpdateUser = () =>
-  useInvalidatingMutation(({ id, ...changes }: { id: number; username?: string; role?: 'admin' | 'user' }) =>
-    api.updateUser(id, changes),
+  useInvalidatingMutation(({ uuid, ...changes }: { uuid: string; username?: string; role?: 'admin' | 'user' }) =>
+    api.updateUser(uuid, changes),
+  )
+
+export const useSetUserLibraries = () =>
+  useInvalidatingMutation(({ uuid, all, libraryIds }: { uuid: string; all: boolean; libraryIds: number[] }) =>
+    api.setUserLibraries(uuid, all, libraryIds),
   )
 
 export const useDeleteUserAvatar = () => useInvalidatingMutation(api.deleteUserAvatar)
@@ -184,6 +191,6 @@ export const useUpdateBook = () =>
   )
 
 export const useResetPassword = () =>
-  useInvalidatingMutation(({ id, password }: { id: number; password: string }) => api.resetPassword(id, password))
+  useInvalidatingMutation(({ uuid, password }: { uuid: string; password: string }) => api.resetPassword(uuid, password))
 
 export const useDeleteUser = () => useInvalidatingMutation(api.deleteUser)
